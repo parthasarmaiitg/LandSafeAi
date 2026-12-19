@@ -1,6 +1,9 @@
 # LANDSAFE AI
 AI-Based Landslide Prediction & Safer Route Recommendation System for the **Shillong → Jowai → Sonapur → Silchar corridor (Meghalaya–Assam, Northeast India).Normal app predicts shorter route but sometimes safety is most important so predict the safer route with shorter path instead
 
+test it yourself once without installation
+https://landgo.edgeone.dev/
+
 ## Features
 - **Random Forest Prediction (`train_model.py`)** evaluated with **F1 Score** (5-Fold Stratified Cross-Validation & 25% Holdout Test Set).
 - **Dijkstra Smart Routing (`routing.py` & Web UI)** comparing shortest vs. risk-weighted safer routes while excluding closed road sections (e.g., Sonapur Slope Section).
