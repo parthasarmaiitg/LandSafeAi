@@ -1,0 +1,80 @@
+{
+  "model": "RandomForestClassifier (n_estimators=200, class_weight='balanced')",
+  "dataset_rows": 40,
+  "target_distribution": {
+    "landslide_1": 24,
+    "no_landslide_0": 16
+  },
+  "cv_5fold": {
+    "f1_mean": 1.0,
+    "f1_std": 0.0,
+    "f1_per_fold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "accuracy_mean": 1.0,
+    "precision_mean": 1.0,
+    "recall_mean": 1.0
+  },
+  "holdout_test_25pct": {
+    "f1_score": 0.9231,
+    "accuracy": 0.9,
+    "precision": 0.8571,
+    "recall": 1.0,
+    "confusion_matrix": [
+      [
+        3,
+        1
+      ],
+      [
+        0,
+        6
+      ]
+    ]
+  },
+  "top_features": [
+    {
+      "feature": "rainfall_7d_mm",
+      "importance": 0.2817
+    },
+    {
+      "feature": "rainfall_24h_mm",
+      "importance": 0.2761
+    },
+    {
+      "feature": "longitude",
+      "importance": 0.1138
+    },
+    {
+      "feature": "latitude",
+      "importance": 0.062
+    },
+    {
+      "feature": "elevation_m",
+      "importance": 0.0489
+    },
+    {
+      "feature": "distance_to_river_m",
+      "importance": 0.0399
+    },
+    {
+      "feature": "slope_degrees",
+      "importance": 0.0275
+    },
+    {
+      "feature": "geology_rock_type_Shale & Sandstone",
+      "importance": 0.0158
+    },
+    {
+      "feature": "ndvi_index",
+      "importance": 0.0151
+    },
+    {
+      "feature": "soil_stability_index",
+      "importance": 0.0123
+    }
+  ]
+}

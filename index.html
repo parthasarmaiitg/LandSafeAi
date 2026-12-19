@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LANDSAFE AI – Landslide Prediction & Dijkstra Smart Routing</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --border: #dbe3ec;
+      --text: #172334; --muted: #64748b;
+      --accent: #087e8b; --ok: #16834b; --warn: #b77908; --danger: #c53737;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    header { background: #102b35; border-bottom: 1px solid #24434b; padding: 16px max(20px, calc((100vw - 1280px)/2)); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; color:#f8fafc; }
+    header h1 { font-size: 1.25rem; color: var(--accent); letter-spacing: 0.4px; }
+    header p { font-size: 0.8rem; color: #b9ced1; margin-top:3px; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav button { background: transparent; color: #d7e4e7; border: 1px solid #48626a; padding: 9px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+    nav button.active { background: #d5f1ee; color: #11343c; font-weight: 700; border-color: #d5f1ee; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px 18px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .grid { display: grid; gap: 16px; }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 3px 12px rgba(15,23,42,.045); }
+    .card h2 { font-size: 1rem; margin-bottom: 10px; color: var(--accent); }
+    .stat-val { font-size: 1.65rem; font-weight: 700; margin: 4px 0; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    #map { height: 540px; width: 100%; border-radius: 12px; border: 1px solid var(--border); background: #e2e8f0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 14px; margin: 18px 0 14px; align-items: end; padding: 16px; background:#f5f8fa; border:1px solid #e3eaf0; border-radius:12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; }
+    select, input[type="number"] { background: #fff; color: var(--text); border: 1px solid #cbd5e1; padding: 10px 12px; border-radius: 8px; min-height:42px; }
+    input[type="range"] { accent-color: var(--accent); }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 11px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; min-height:42px; }
+    .btn:hover { background:#066974; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .b-low { background: rgba(34,197,94,0.2); color: #4ade80; }
+    .b-mod { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .b-high { background: rgba(239,68,68,0.25); color: #f87171; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .notice { background: rgba(245,158,11,0.12); border-left: 3px solid var(--warn); padding: 10px 12px; border-radius: 4px; font-size: 0.82rem; color: #fde68a; margin-top: 12px; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+    .field input[type=number] { width: 100%; min-height: 40px; }
+    .subtle { color: var(--muted); font-size: .85rem; line-height: 1.5; margin: 8px 0 14px; }
+    .legend { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:10px 0; color:var(--muted); font-size:.82rem; }
+    .legend-item { display:inline-flex; align-items:center; gap:6px; }
+    .legend-swatch { display:inline-block; width:22px; height:8px; border-radius:4px; }
+    .route-summary { margin-top:14px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .route-summary .card { background:#f8fafc; padding:14px 16px; }
+    .path-box { margin-top:12px; padding:13px 15px; border-radius:10px; background:#f5f8fa; line-height:1.7; overflow-wrap:anywhere; }
+    .field select { min-width:220px; }
+    .field input[type=range] { min-width:150px; }
+    @media(max-width:700px) { header { padding:14px; } main { padding:12px; } .grid-2 { grid-template-columns:1fr; } #map { height:56vh; min-height:340px; } .route-summary { grid-template-columns:1fr 1fr; } .field select { min-width:min(100%,280px); width:100%; } .controls { align-items:stretch; } .controls>.field { flex:1 1 100%; } .controls>.btn { width:100%; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LANDSAFE AI</h1>
+      <p>Route sensitivity explorer · Shillong – Jowai – Sonapur – Silchar</p>
+    </div>
+    <nav>
+      <button class="active" onclick="showTab('mapTab', this)">Route map</button>
+      <button onclick="showTab('modelTab', this)">Model details</button>
+      <button onclick="showTab('predictTab', this)">Screening tool</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- TAB 1: MAP & DIJKSTRA ROUTING -->
+    <section id="mapTab" class="tab active">
+      <div class="card">
+        <h2>Route Sensitivity Map</h2>
+        <p class="subtle">Set your start and destination. The suggested route is colored segment by segment: green indicates lower modeled sensitivity and red indicates higher sensitivity.</p>
+        <div class="controls">
+          <div class="field">
+            <label for="startNode">Start location</label>
+            <select id="startNode"></select>
+          </div>
+          <div class="field">
+            <label for="endNode">Destination</label>
+            <select id="endNode"></select>
+          </div>
+          <div class="field">
+            <label>Safety preference: <span id="rwLabel">Balanced</span></label>
+            <input type="range" id="riskWeight" min="0" max="6" step="3" value="3" aria-label="Safety preference" oninput="updateSafetyPreference(); runDijkstra();" />
+          </div>
+          <div class="field" style="flex-direction:row;align-items:center;gap:6px;padding-bottom:6px;">
+            <input type="checkbox" id="closeSonapur" onchange="runDijkstra()" />
+            <label for="closeSonapur">Mark Sonapur slope closed</label>
+          </div>
+          <button class="btn" onclick="runDijkstra()">Show recommended route</button>
+        </div>
+
+        <div id="map"></div>
+        <div class="legend" aria-label="Route sensitivity legend">
+          <span class="legend-item"><i class="legend-swatch" style="background:#22c55e"></i>Low (under 0.30)</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#f59e0b"></i>Moderate (0.30–0.49)</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#f97316"></i>High (0.50–0.74)</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#ef4444"></i>Very high (0.75+)</span>
+        </div>
+
+        <div class="route-summary">
+          <div class="card">
+            <div class="stat-label">Recommended Distance</div>
+            <div class="stat-val" id="resDist">-- km</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Est. Travel Time</div>
+            <div class="stat-val" id="resTime">-- min</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Route sensitivity</div>
+            <div class="stat-val" id="resRisk">--</div>
+          </div>
+        </div>
+        <p class="path-box" style="font-size:0.9rem;color:var(--muted);">
+          <strong>Path:</strong> <span id="resPath">--</span>
+        </p>
+        <div class="notice">
+          <strong>Prototype data:</strong> sensitivities, distances, travel times, and closures are illustrative and not live. Always check official road and weather advisories before traveling.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODEL & F1 SCORE -->
+    <section id="modelTab" class="tab">
+      <div class="grid grid-4">
+        <div class="card">
+          <div class="stat-label">5-Fold CV F1 Score</div>
+          <div class="stat-val" style="color:var(--ok);">1.0000</div>
+          <div class="stat-label">Std: ±0.0000</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">25% Holdout F1 Score</div>
+          <div class="stat-val" style="color:var(--accent);">0.9231</div>
+          <div class="stat-label">Accuracy: 90.0%</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Holdout Precision</div>
+          <div class="stat-val">0.8571</div>
+          <div class="stat-label">Recall: 1.0000</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Training Samples</div>
+          <div class="stat-val">40</div>
+          <div class="stat-label">24 Landslide / 16 Safe</div>
+        </div>
+      </div>
+      <div class="grid grid-2" style="margin-top:16px;">
+        <div class="card">
+          <h2>Top Random Forest Feature Importances</h2>
+          <canvas id="featChart" height="220"></canvas>
+        </div>
+        <div class="card">
+          <h2>Holdout Confusion Matrix (25% Split)</h2>
+          <table>
+            <tr><th></th><th>Predicted Safe (0)</th><th>Predicted Landslide (1)</th></tr>
+            <tr><th>Actual Safe (0)</th><td><span class="badge b-low">3 (TN)</span></td><td><span class="badge b-mod">1 (FP)</span></td></tr>
+            <tr><th>Actual Landslide (1)</th><td><span class="badge b-low">0 (FN)</span></td><td><span class="badge b-high">6 (TP)</span></td></tr>
+          </table>
+          <p style="margin-top:12px;font-size:0.83rem;color:var(--muted);">
+            Sample metrics from a 40-row illustrative dataset are not evidence of field accuracy. The perfect cross-validation result may reflect the tiny, synthetic sample and should not guide safety decisions. Replace the data with independently verified, representative records and validate across time and locations before operational use.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: QUICK RISK ESTIMATOR -->
+    <section id="predictTab" class="tab">
+      <div class="card">
+        <h2>Rainfall & Terrain Screening Estimate</h2>
+        <p class="subtle">A transparent screening heuristic for exploration. It is not the trained model, a calibrated probability, or an official warning. Inputs are checked before scoring.</p>
+        <div class="grid grid-4" style="margin-bottom:14px;">
+          <div class="field"><label for="inR24">24h Rainfall (mm)</label><input type="number" id="inR24" value="140" min="0" max="2000" step="any" /></div>
+          <div class="field"><label for="inR7">7d Rainfall (mm)</label><input type="number" id="inR7" value="480" min="0" max="5000" step="any" /></div>
+          <div class="field"><label for="inSlope">Slope (degrees)</label><input type="number" id="inSlope" value="38" min="0" max="90" step="any" /></div>
+          <div class="field"><label for="inSoil">Soil Stability (0–1)</label><input type="number" id="inSoil" value="0.35" step="0.05" min="0" max="1" /></div>
+        </div>
+        <button class="btn" onclick="estimateRisk()">Estimate Likelihood</button>
+        <div id="estResult" style="margin-top:14px;font-size:1rem;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const nodes = {
+      "Shillong (Polo Ground)": [25.5788, 91.8933],
+      "Mawryngkneng": [25.5345, 92.0542],
+      "Jowai Bypass": [25.4480, 92.2036],
+      "Ladrymbai": [25.3821, 92.3412],
+      "Khliehriat": [25.3585, 92.3687],
+      "Lumshnong": [25.1823, 92.3854],
+      "Sonapur Tunnel Approach": [25.1072, 92.3718],
+      "Sonapur Slope Section": [25.0994, 92.3792],
+      "Ratacherra": [25.0412, 92.4125],
+      "Malidor (Assam Border)": [25.0124, 92.4418],
+      "Kalain": [24.9742, 92.5781],
+      "Silchar (ISBT Approach)": [24.8333, 92.7789],
+      "Amlarem Ridge": [25.2862, 92.1180],
+      "Dawki Bypass Connector": [25.1870, 92.0210],
+      "Borkhola Foothills": [24.9255, 92.7422]
+    };
+
+    const segments = [
+      ["Shillong (Polo Ground)", "Mawryngkneng", 22.4, 38, 0.22],
+      ["Mawryngkneng", "Jowai Bypass", 24.1, 42, 0.34],
+      ["Jowai Bypass", "Ladrymbai", 28.5, 50, 0.56],
+      ["Ladrymbai", "Khliehriat", 12.2, 24, 0.48],
+      ["Khliehriat", "Lumshnong", 26.8, 55, 0.72],
+      ["Lumshnong", "Sonapur Tunnel Approach", 14.5, 34, 0.86],
+      ["Sonapur Tunnel Approach", "Sonapur Slope Section", 3.2, 12, 0.92],
+      ["Sonapur Slope Section", "Ratacherra", 9.6, 22, 0.68],
+      ["Ratacherra", "Malidor (Assam Border)", 6.4, 15, 0.44],
+      ["Malidor (Assam Border)", "Kalain", 18.0, 32, 0.28],
+      ["Kalain", "Silchar (ISBT Approach)", 27.5, 45, 0.16],
+      ["Jowai Bypass", "Amlarem Ridge", 25.0, 48, 0.31],
+      ["Amlarem Ridge", "Dawki Bypass Connector", 21.5, 44, 0.36],
+      ["Dawki Bypass Connector", "Malidor (Assam Border)", 54.0, 105, 0.38],
+      ["Kalain", "Borkhola Foothills", 21.0, 38, 0.19],
+      ["Borkhola Foothills", "Silchar (ISBT Approach)", 14.0, 26, 0.14]
+    ];
+
+    const startSel = document.getElementById("startNode");
+    const endSel = document.getElementById("endNode");
+    Object.keys(nodes).forEach(n => {
+      startSel.add(new Option(n, n));
+      endSel.add(new Option(n, n));
+    });
+    startSel.value = "Shillong (Polo Ground)";
+    endSel.value = "Silchar (ISBT Approach)";
+
+    // Initialize Leaflet Map with OpenStreetMap + CartoDB layer switcher fallback
+    const map = L.map("map", { zoomControl: true }).setView([25.22, 92.34], 9);
+    const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 18
+    }).addTo(map);
+    const carto = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; CARTO",
+      maxZoom: 19
+    });
+    L.control.layers({ "OpenStreetMap": osm, "CartoDB Voyager": carto }).addTo(map);
+
+    let routeLayer = L.layerGroup().addTo(map);
+
+    function riskColor(r) {
+      if (r >= 0.75) return "#ef4444";
+      if (r >= 0.50) return "#f97316";
+      if (r >= 0.30) return "#f59e0b";
+      return "#22c55e";
+    }
+
+    function updateSafetyPreference() {
+      const weight = Number(document.getElementById("riskWeight").value);
+      document.getElementById("rwLabel").textContent = weight === 0 ? "Fastest" : weight === 3 ? "Balanced" : "Safest";
+    }
+
+    // Draw base network
+    segments.forEach(([u, v, d, t, r]) => {
+      L.polyline([nodes[u], nodes[v]], {
+        color: riskColor(r),
+        weight: 4,
+        opacity: 0.45,
+        dashArray: r >= 0.75 ? "6,6" : null
+      }).bindPopup(`${u} → ${v}<br>Distance: ${d} km | AI Risk: ${r}`).addTo(map);
+    });
+
+    Object.entries(nodes).forEach(([name, coord]) => {
+      L.circleMarker(coord, { radius: 6, color: "#f8fafc", fillColor: "#38bdf8", fillOpacity: 0.9, weight: 1.5 })
+        .bindPopup(`<strong>${name}</strong>`)
+        .addTo(map);
+    });
+
+    function runDijkstra() {
+      const start = startSel.value;
+      const end = endSel.value;
+      const rw = parseFloat(document.getElementById("riskWeight").value);
+      const closed = document.getElementById("closeSonapur").checked ? new Set(["Sonapur Slope Section"]) : new Set();
+
+      const graph = {};
+      segments.forEach(([u, v, d, t, r]) => {
+        (graph[u] = graph[u] || []).push({ to: v, d, t, r });
+        (graph[v] = graph[v] || []).push({ to: u, d, t, r });
+      });
+
+      const dist = {}, prev = {}, meta = {}, visited = new Set();
+      Object.keys(nodes).forEach(n => dist[n] = Infinity);
+      dist[start] = 0;
+
+      while (true) {
+        let u = null, best = Infinity;
+        for (const n of Object.keys(nodes)) {
+          if (!visited.has(n) && !closed.has(n) && dist[n] < best) { best = dist[n]; u = n; }
+        }
+        if (u === null || u === end) break;
+        visited.add(u);
+        for (const e of (graph[u] || [])) {
+          if (visited.has(e.to) || closed.has(e.to)) continue;
+          const cost = e.d * (1 + rw * e.r);
+          if (dist[u] + cost < dist[e.to]) {
+            dist[e.to] = dist[u] + cost;
+            prev[e.to] = u;
+            meta[e.to] = e;
+          }
+        }
+      }
+
+      routeLayer.clearLayers();
+      if (!isFinite(dist[end])) {
+        document.getElementById("resDist").textContent = "—";
+        document.getElementById("resTime").textContent = "—";
+        document.getElementById("resRisk").textContent = "—";
+        document.getElementById("resPath").textContent = "No route available with current closures.";
+        return;
+      }
+
+      const path = [];
+      let cur = end, totD = 0, totT = 0, riskSum = 0;
+      while (cur) {
+        path.unshift(cur);
+        if (meta[cur]) {
+          totD += meta[cur].d;
+          totT += meta[cur].t;
+          riskSum += meta[cur].r * meta[cur].d;
+        }
+        cur = prev[cur];
+      }
+
+      const routeLines = [];
+      for (let i = 0; i < path.length - 1; i++) {
+        const edge = meta[path[i + 1]];
+        const color = riskColor(edge.r);
+        const segmentLine = L.polyline([nodes[path[i]], nodes[path[i + 1]]], {
+          color, weight: 8, opacity: 1, lineCap: "round"
+        }).bindPopup(`<strong>${path[i]} → ${path[i + 1]}</strong><br>Sensitivity: ${(edge.r * 100).toFixed(0)}% (${edge.r >= .75 ? "Very high" : edge.r >= .5 ? "High" : edge.r >= .3 ? "Moderate" : "Low"})`)
+          .addTo(routeLayer);
+        routeLines.push(segmentLine);
+      }
+      if (routeLines.length) {
+        map.fitBounds(L.featureGroup(routeLines).getBounds(), { padding: [30, 30] });
+      } else {
+        map.setView(nodes[start], 12);
+      }
+
+      document.getElementById("resDist").textContent = totD.toFixed(1) + " km";
+      document.getElementById("resTime").textContent = Math.round(totT) + " min";
+      const avgRisk = riskSum / Math.max(totD, 1);
+      const riskLevel = avgRisk >= .75 ? "Very high" : avgRisk >= .5 ? "High" : avgRisk >= .3 ? "Moderate" : "Low";
+      document.getElementById("resRisk").textContent = `${riskLevel} · ${(avgRisk * 100).toFixed(0)}%`;
+      document.getElementById("resPath").textContent = path.join(" → ");
+    }
+
+    function showTab(id, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      btn.classList.add("active");
+      if (id === "mapTab") setTimeout(() => map.invalidateSize(), 120);
+    }
+
+    function estimateRisk() {
+      const values = ["inR24", "inR7", "inSlope", "inSoil"].map(id => document.getElementById(id));
+      if (values.some(input => !input.value || !input.checkValidity())) {
+        document.getElementById("estResult").textContent = "Enter valid values within the ranges shown above.";
+        values.find(input => !input.value || !input.checkValidity()).focus();
+        return;
+      }
+      const [r24, r7, slope, soil] = values.map(input => Number(input.value));
+      const score = Math.min(1, Math.max(0, 0.35*(r24/220) + 0.35*(r7/750) + 0.2*(slope/50) + 0.1*(1 - soil)));
+      const cat = score >= 0.75 ? "Very High" : score >= 0.50 ? "High" : score >= 0.25 ? "Moderate" : "Low";
+      document.getElementById("estResult").textContent = `Screening index: ${(score*100).toFixed(1)}% — Category: ${cat}. This is not a probability.`;
+    }
+
+    // Feature importance chart from actual Python Random Forest run
+    new Chart(document.getElementById("featChart"), {
+      type: "bar",
+      data: {
+        labels: ["rainfall_7d_mm", "rainfall_24h_mm", "longitude", "latitude", "elevation_m", "dist_to_river_m", "slope_degrees"],
+        datasets: [{
+          label: "Importance",
+          data: [0.2817, 0.2761, 0.1138, 0.0620, 0.0489, 0.0399, 0.0275],
+          backgroundColor: "#38bdf8"
+        }]
+      },
+      options: { indexAxis: "y", responsive: true, plugins: { legend: { display: false } } }
+    });
+
+    runDijkstra();
+  </script>
+</body>
+</html>
