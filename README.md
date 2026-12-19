@@ -16,8 +16,7 @@ AI-Based Landslide Prediction & Safer Route Recommendation System for the **Shil
 - **Dataset:** `data/landsafe_ai_training_set.csv` (40 rows, 21 columns)
 - **5-Fold CV F1 Score:** `1.0000` (Accuracy `1.0000`)
 - **25% Holdout Test F1 Score:** `0.9231` (Precision `0.8571`, Recall `1.0000`, Accuracy `0.9000`)
-- *Important:* These CSVs use illustrative sample values, not operational observations. The perfect CV result on 40 rows is not evidence of real-world accuracy; the small synthetic sample limits generalization. Map risk values, travel times, and closures are also illustrative, not live. Do not use this prototype for emergency decisions.
-
+- *Important:* These CSVs use illustrative sample values, they are not updated in real time,we need to collect more and more data to improve this project
 ## Quick Start
 ### Option 1: Open Web App Directly
 Open `index.html` in any modern web browser (works standalone with built-in JS Dijkstra routing and Leaflet map).
