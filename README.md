@@ -34,6 +34,22 @@ Then visit `http://127.0.0.1:5000`.
 
 The prediction API expects every feature column used during training (excluding IDs, labels, date, and source); a missing-fields response lists the required columns. The web estimator is a separate heuristic screening index, not the model probability. Use verified representative data and validate on independent locations and time periods before relying on model output.
 
+##Project phases
+1. Phase 1 – Data collection
+   Collect landslide records, road networks, rainfall and terrain datasets.
+2. Phase 2 – Data preprocessing
+   Clean, combine and prepare datasets.
+3. Phase 3 – Machine learning
+   Train and evaluate the landslide prediction model.
+4. Phase 4 – Risk mapping
+   Display model predictions on an interactive map.
+5. Phase 5 – Route recommendation
+   Calculate and compare route risks.
+6. Phase 6 – Web application
+   Connect the model, map and route system to a user-friendly dashboard.
+7. Phase 7 – Testing and improvement
+   Validate predictions, check route data and improve reliability.
+
 ## Project Structure
 ```
 landsafe-ai/
